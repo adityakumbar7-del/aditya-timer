@@ -603,7 +603,20 @@ function appendLog(msToSave) {
   });
   saveLogs();
 }
-
+window.receiveNativeLog = function(section, logMode, ms) {
+  const safeMs = Math.max(0, Math.floor(Number(ms) || 0));
+  if (!safeMs) return;
+  const prevSection = selectedSection;
+  const prevMode = mode;
+  selectedSection = section || 'All';
+  mode = logMode || 'stopwatch';
+  appendLog(safeMs);
+  selectedSection = prevSection;
+  mode = prevMode;
+  renderSummaryAndHistory();
+  if (document.getElementById('bothModal').classList.contains('show')) renderBothModal();
+};
+  
 function playBeep() {
   if (navigator.vibrate) {
     try { navigator.vibrate([220, 100, 220, 100, 320]); } catch (e) {}
