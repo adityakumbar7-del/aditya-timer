@@ -864,7 +864,11 @@ function drawPipFrame(timeStr) {
   pipCtx.fillText(timeStr, 170, 88);
 }
 
-async function activateFloatingMini() {
+ async function activateFloatingMini() {
+  if (window.AndroidBridge && window.AndroidBridge.startFloatingTimer) {
+    window.AndroidBridge.startFloatingTimer(selectedSection || 'All', mode || 'stopwatch');
+    return;
+  }
   document.getElementById('miniOverlay').classList.add('show');
   updateDisplays();
   try {
