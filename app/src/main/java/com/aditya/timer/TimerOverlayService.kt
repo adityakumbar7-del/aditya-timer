@@ -6,7 +6,9 @@ import android.app.NotificationManager
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.graphics.PixelFormat
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -53,24 +55,6 @@ class TimerOverlayService : Service() {
 
         windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
         overlayView = LayoutInflater.from(this).inflate(R.layout.overlay_timer, null)
-overlayView.background = android.graphics.drawable.GradientDrawable().apply {
-    shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-    cornerRadius = 48f
-    setColor(android.graphics.Color.parseColor("#0B101B"))
-    setStroke(3, android.graphics.Color.parseColor("#58A6FF"))
-}
-
-fun stylePillBtn(v: View?, bgHex: String) {
-    v?.background = android.graphics.drawable.GradientDrawable().apply {
-        shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-        cornerRadius = 24f
-        setColor(android.graphics.Color.parseColor(bgHex))
-    }
-}
-
-stylePillBtn(btnToggle, "#162A3A")
-stylePillBtn(btnReset, "#2E2712")
-stylePillBtn(btnClose, "#34181E")
 
         val layoutFlag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
@@ -99,6 +83,17 @@ stylePillBtn(btnClose, "#34181E")
             }
         )
         val btnClose = overlayView.findViewById<View>(R.id.btnClose)
+
+        overlayView.background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = 48f
+            setColor(Color.parseColor("#0B101B"))
+            setStroke(3, Color.parseColor("#58A6FF"))
+        }
+
+        stylePillBtn(btnToggle, "#162A3A")
+        stylePillBtn(btnReset, "#2E2712")
+        stylePillBtn(btnClose, "#34181E")
 
         tvSection?.text = section
         updateTimerText()
@@ -147,6 +142,14 @@ stylePillBtn(btnClose, "#34181E")
         setupDrag(overlayView)
         windowManager.addView(overlayView, params)
         handler.post(tickRunnable)
+    }
+
+    private fun stylePillBtn(v: View?, bgHex: String) {
+        v?.background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = 24f
+            setColor(Color.parseColor(bgHex))
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
