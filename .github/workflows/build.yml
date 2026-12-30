@@ -14,10 +14,20 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: android-actions/setup-android@v3
+        with:
+          cmdline-tools-version: "11.0"
+      - name: Accept SDK licenses & setup Gradle
+        run: |
+          yes | sdkmanager --licenses || true
+          gradle --version || true
       - name: Build Debug APK
-        run: chmod +x gradlew && ./gradlew assembleDebug
+        run: |
+          if [ ! -f ./gradlew ]; then
+            gradle wrapper --gradle-version 8.7 --distribution-type bin
+          fi
+          chmod +x gradlew
+          ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: aditya-timer-apk
           path: app/build/outputs/apk/debug/app-debug.apk
-          
