@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MISSION BANK TIMER PRO</title>
+<style>
+  :root {
+    --bg: #080c12;
+    --card: #121822;
+    --card-elev: #17202e;
+    --border: rgba(148, 163, 184, 0.16);
+    --text: #eef4fb;
+    --muted: #8b9bb0;
+    --accent: #58a6ff;
+    --teal: #2dd4bf;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --red: #f87171;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body {
+    background:
+      radial-gradient(circle at 50% -10%, rgba(56, 189, 248, 0.14), transparent 45%),
+      radial-gradient(circle at 90% 15%, rgba(45, 212, 191, 0.08), transparent 40%),
+      var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 14px;
+  }
+  .wrap { max-width: 520px; margin: 0 auto; }
+
+  /* Header */
+  .header {
+    background: linear-gradient(155deg, rgba(23, 33, 49, 0.94), rgba(13, 19, 30, 0.96));
+    border: 1px solid rgba(56, 189, 248, 0.24);
+    border-radius: 18px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  }
+  .header-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .title { font-size: 1.05rem; font-weight: 800; color: var(--accent); letter-spacing: 0.4px; }
+  .credit { font-size: 0.65rem; color: var(--muted); font-weight: 600; }
+
+  .mode-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .tab-btn {
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--card-elev);
+    color: var(--muted);
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .tab-btn.active {
+    background: rgba(56, 189, 248, 0.18);
+    border-color: var(--accent);
+    color: #bae6fd;
+  }
+
+  /* Card */
+  .card {
+    background: linear-gradient(180deg, rgba(22, 30, 44, 0.92), rgba(16, 22, 33, 0.96));
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+
+  .sec-label {
+    font-size: 0.72rem;
+    color: var(--muted);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+  }
+
+  /* Section Chips */
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .chip {
+    padding: 6px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--card-elev);
+    color: var(--muted);
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .chip.active {
+    background: rgba(45, 212, 191, 0.18);
+    border-color: var(--teal);
+    color: #99f6e4;
+  }
+
+  /* Main Clock Display */
+  .clock-box {
+    text-align: center;
+    padding: 18px 8px;
+    border-radius: 14px;
+    background: rgba(8, 12, 18, 0.8);
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    margin-bottom: 12px;
+  }
+  .clock-sub { font-size: 0.78rem; color: var(--teal); font-weight: 700; margin-bottom: 4px; }
+  .clock-time {
+    font-size: 2.65rem;
+    font-weight: 850;
+    font-variant-numeric: tabular-nums;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    letter-spacing: 1px;
+    color: var(--text);
+  }
+  .clock-time.running { color: var(--green); }
+  .clock-hint { font-size: 0.68rem; color: var(--muted); margin-top: 4px; letter-spacing: 0.5px; }
+
+  /* Manual Countdown Inputs (HR, MIN, SEC, MS) */
+  .manual-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr auto;
+    gap: 5px;
+    margin-bottom: 12px;
+    align-items: end;
+  }
+  .inp-wrap label { display: block; font-size: 0.62rem; color: var(--muted); font-weight: 700; margin-bottom: 3px; text-align: center; }
+  .num-input {
+    width: 100%;
+    padding: 9px 4px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: #0b1018;
+    color: var(--text);
+    font-size: 0.88rem;
+    font-weight: 700;
+    text-align: center;
+    outline: none;
+  }
+  .set-btn {
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    background: rgba(56, 189, 248, 0.16);
+    color: #bae6fd;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    height: 37px;
+  }
+
+  /* Controls */
+  .actions { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 8px; }
+  .btn {
+    padding: 11px 10px;
+    border-radius: 11px;
+    border: 1px solid var(--border);
+    font-size: 0.86rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-start { background: linear-gradient(90deg, #0284c7, #10b981); color: #fff; border: none; }
+  .btn-pause { background: rgba(251, 191, 36, 0.16); color: var(--amber); border-color: rgba(251, 191, 36, 0.4); }
+  .btn-reset { background: rgba(248, 113, 113, 0.14); color: var(--red); border-color: rgba(248, 113, 113, 0.35); }
+
+  .extra-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .btn-mini {
+    padding: 10px 8px;
+    border-radius: 10px;
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    background: rgba(56, 189, 248, 0.14);
+    color: #7dd3fc;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    width: 100%;
+  }
+  .btn-combined {
+    padding: 10px 8px;
+    border-radius: 10px;
+    border: 1px solid rgba(45, 212, 191, 0.45);
+    background: rgba(45, 212, 191, 0.14);
+    color: #99f6e4;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    width: 100%;
+  }
+
+  /* Summary Grid */
+  .summary-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
+  .stat-tile {
+    background: rgba(8, 12, 18, 0.72);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 12px;
+  }
+  .stat-k { font-size: 0.7rem; color: var(--muted); font-weight: 600; }
+  .stat-v { font-size: 0.94rem; font-weight: 800; color: var(--accent); margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+  /* History List & Selection Delete */
+  .history-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 6px; }
+  .history-actions { display: flex; gap: 6px; align-items: center; }
+  .icon-del-btn {
+    background: rgba(248, 113, 113, 0.14);
+    border: 1px solid rgba(248, 113, 113, 0.4);
+    color: var(--red);
+    padding: 5px 9px;
+    border-radius: 8px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .del-selected-btn {
+    background: #dc2626;
+    border: none;
+    color: #fff;
+    padding: 5px 10px;
+    border-radius: 8px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .cancel-sel-btn {
+    background: var(--card-elev);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 5px 8px;
+    border-radius: 8px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .log-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px 10px;
+    border-radius: 10px;
+    background: rgba(8, 12, 18, 0.65);
+    border: 1px solid rgba(148, 163, 184, 0.12);
+    margin-bottom: 6px;
+    font-size: 0.8rem;
+    gap: 8px;
+  }
+  .log-item.selectable { cursor: pointer; }
+  .log-item.selected {
+    border-color: var(--red);
+    background: rgba(220, 38, 38, 0.14);
+  }
+  .log-check {
+    width: 18px;
+    height: 18px;
+    accent-color: #ef4444;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .log-sub { font-weight: 700; color: var(--text); }
+  .log-meta { font-size: 0.7rem; color: var(--muted); }
+  .log-dur { font-weight: 800; color: var(--green); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .empty { text-align: center; color: var(--muted); font-size: 0.8rem; padding: 14px 6px; }
+
+  /* Full-Screen Modal / Page for Both (Saved + History) */
+  .modal-page {
+    position: fixed;
+    inset: 0;
+    z-index: 9500;
+    background: var(--bg);
+    overflow-y: auto;
+    padding: 14px;
+    display: none;
+  }
+  .modal-page.show { display: block; }
+  .modal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .modal-title { font-size: 1rem; font-weight: 800; color: var(--teal); }
+  .back-btn {
+    background: var(--card-elev);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 7px 12px;
+    border-radius: 9px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* Floating Mini Overlay Widget */
+  .mini-overlay {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    z-index: 9999;
+    background: rgba(10, 15, 24, 0.96);
+    border: 1.5px solid var(--accent);
+    border-radius: 14px;
+    padding: 8px 10px;
+    display: none;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.78);
+    backdrop-filter: blur(8px);
+    touch-action: none;
+    user-select: none;
+    cursor: move;
+  }
+  .mini-overlay.show { display: flex; }
+  .mini-time {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: var(--green);
+    font-variant-numeric: tabular-nums;
+  }
+  .mini-tag { font-size: 0.6rem; color: var(--muted); font-weight: 700; }
+  .mini-btn {
+    border: none;
+    background: rgba(56, 189, 248, 0.2);
+    color: #e0f2fe;
+    border-radius: 7px;
+    padding: 5px 7px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .mini-btn.rst { background: rgba(251, 191, 36, 0.22); color: #fde68a; }
+  .mini-btn.close { background: rgba(248, 113, 113, 0.24); color: #fecaca; }
+</style>
+</head>
+<body>
+
+<!-- Floating Mini Timer Pill -->
+<div class="mini-overlay" id="miniOverlay">
+  <div>
+    <div class="mini-tag" id="miniTag">Reasoning</div>
+    <div class="mini-time" id="miniTime">00:00:00</div>
+  </div>
+  <button class="mini-btn" id="miniToggleBtn" onclick="toggleStartPause()">▶</button>
+  <button class="mini-btn rst" onclick="resetTimer(true)" title="Save & Reset">↺</button>
+  <button class="mini-btn close" onclick="closeMiniOverlay()">✕</button>
+</div>
+
+<!-- Separate Box/Page for Both (Saved + History) -->
+<div class="modal-page" id="bothModal">
+  <div class="wrap">
+    <div class="modal-head">
+      <div class="modal-title">📊 Both (Stopwatch + Countdown)</div>
+      <button class="back-btn" onclick="closeBothModal()">← Back</button>
+    </div>
+
+    <div class="card">
+      <div class="sec-label">Saved Time — All Sections (Stopwatch + Countdown)</div>
+      <div class="summary-grid" id="bothSummaryGrid"></div>
+
+      <div class="history-head">
+        <div class="sec-label" style="margin:0;">Combined Session History</div>
+        <div class="history-actions" id="bothHistoryActions">
+          <button class="icon-del-btn" onclick="toggleBothSelectMode()" title="Select to Delete">✕</button>
+        </div>
+      </div>
+      <div id="bothHistoryList"></div>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="header">
+    <div class="header-top">
+      <div class="title">⏱️ MISSION BANK TIMER</div>
+      <div class="credit">Created by Aditya</div>
+    </div>
+    <div class="mode-tabs">
+      <button class="tab-btn active" id="tabStopwatch" onclick="switchMode('stopwatch')">Stopwatch</button>
+      <button class="tab-btn" id="tabCountdown" onclick="switchMode('countdown')">Countdown</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="sec-label">Select Section</div>
+    <div class="chips" id="sectionChips"></div>
+
+    <div class="clock-box">
+      <div class="clock-sub" id="clockSub">Stopwatch • Reasoning</div>
+      <div class="clock-time" id="clockDisplay">00:00:00</div>
+      <div class="clock-hint" id="clockHint">Minutes : Seconds : Milliseconds</div>
+    </div>
+
+    <div id="countdownControls" style="display:none;">
+      <div class="sec-label">Manual Time Add (Countdown)</div>
+      <div class="manual-grid">
+        <div class="inp-wrap">
+          <label for="inHr">HR</label>
+          <input type="number" id="inHr" class="num-input" min="0" max="99" value="0" placeholder="00">
+        </div>
+        <div class="inp-wrap">
+          <label for="inMin">MIN</label>
+          <input type="number" id="inMin" class="num-input" min="0" max="59" value="20" placeholder="00">
+        </div>
+        <div class="inp-wrap">
+          <label for="inSec">SEC</label>
+          <input type="number" id="inSec" class="num-input" min="0" max="59" value="0" placeholder="00">
+        </div>
+        <div class="inp-wrap">
+          <label for="inMs">MS</label>
+          <input type="number" id="inMs" class="num-input" min="0" max="99" value="0" placeholder="00">
+        </div>
+        <button class="set-btn" onclick="applyManualCountdown()">Set</button>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-start" id="startBtn" onclick="toggleStartPause()">Start</button>
+      <button class="btn btn-pause" onclick="pauseTimer()">Pause</button>
+      <button class="btn btn-reset" onclick="resetTimer(true)">Reset</button>
+    </div>
+
+    <div class="extra-btns">
+      <button class="btn-mini" onclick="activateFloatingMini()">🪟 Mini Timer (All Apps)</button>
+      <button class="btn-combined" onclick="openBothModal()">📊 Both (Saved + History)</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="sec-label" id="summaryTitle">Saved Time — Stopwatch Sections</div>
+    <div class="summary-grid" id="summaryGrid"></div>
+
+    <div class="history-head">
+      <div class="sec-label" id="historyTitle" style="margin:0;">Stopwatch Session History</div>
+      <div class="history-actions" id="historyActions">
+        <button class="icon-del-btn" onclick="toggleSelectMode()" title="Select to Delete">✕</button>
+      </div>
+    </div>
+    <div id="historyList"></div>
+  </div>
+</div>
+
+<!-- Hidden canvas & video for Picture-in-Picture across apps -->
+<canvas id="pipCanvas" width="340" height="124" style="display:none;"></canvas>
+<video id="pipVideo" muted playsinline style="display:none;"></video>
+
+<script>
+const STORAGE_KEY = 'mission_bank_timer_pro_logs_v1';
+const SECTIONS = ['All', 'Reasoning', 'Maths', 'English', 'GA', 'Mocks'];
+
+let mode = 'stopwatch';
+let selectedSection = 'Reasoning';
+let running = false;
+let rafId = null;
+
+let startPerf = 0;
+let swElapsedMs = 0;
+let cdSetMs = 20 * 60 * 1000;
+let cdRemainingMs = cdSetMs;
+let cdElapsedMs = 0;
+let hasHoursMode = false;
+
+let selectMode = false;
+let selectedIds = new Set();
+let bothSelectMode = false;
+let bothSelectedIds = new Set();
+
+let logs = [];
+try { logs = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]') || []; } catch (e) { logs = []; }
+
+function saveLogs() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(logs)); } catch (e) {}
+}
+
+function todayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function fmtClock(ms, showHours = false) {
+  const safe = Math.max(0, Math.floor(ms));
+  const totalSec = Math.floor(safe / 1000);
+  const centis = Math.floor((safe % 1000) / 10);
+  if (showHours) {
+    const hrs = Math.floor(totalSec / 3600);
+    const mins = Math.floor((totalSec % 3600) / 60);
+    const secs = totalSec % 60;
+    return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}:${String(centis).padStart(2, '0')}`;
+  }
+  const mins = Math.floor(totalSec / 60);
+  const secs = totalSec % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}:${String(centis).padStart(2, '0')}`;
+}
+
+function renderChips() {
+  const el = document.getElementById('sectionChips');
+  el.innerHTML = SECTIONS.map(sec =>
+    `<button class="chip ${sec === selectedSection ? 'active' : ''}" onclick="selectSection('${sec}')">${sec}</button>`
+  ).join('');
+}
+
+function selectSection(sec) {
+  selectedSection = sec;
+  renderChips();
+  updateDisplays();
+}
+
+function switchMode(nextMode) {
+  if (running) pauseTimer();
+  mode = nextMode;
+  selectMode = false;
+  selectedIds.clear();
+  document.getElementById('tabStopwatch').classList.toggle('active', mode === 'stopwatch');
+  document.getElementById('tabCountdown').classList.toggle('active', mode === 'countdown');
+  document.getElementById('countdownControls').style.display = mode === 'countdown' ? 'block' : 'none';
+  renderHistoryActions();
+  updateDisplays();
+  renderSummaryAndHistory();
+}
+
+function applyManualCountdown() {
+  if (running) pauseTimer();
+  const hr = Math.max(0, parseInt(document.getElementById('inHr').value || '0', 10) || 0);
+  const m = Math.max(0, Math.min(59, parseInt(document.getElementById('inMin').value || '0', 10) || 0));
+  const s = Math.max(0, Math.min(59, parseInt(document.getElementById('inSec').value || '0', 10) || 0));
+  const cs = Math.max(0, Math.min(99, parseInt(document.getElementById('inMs').value || '0', 10) || 0));
+  hasHoursMode = hr > 0;
+  cdSetMs = (hr * 3600 + m * 60 + s) * 1000 + cs * 10;
+  cdRemainingMs = cdSetMs;
+  cdElapsedMs = 0;
+  updateDisplays();
+}
+
+function toggleStartPause() {
+  if (running) pauseTimer();
+  else startTimer();
+}
+
+function startTimer() {
+  if (running) return;
+  if (mode === 'countdown' && cdRemainingMs <= 0) {
+    if (cdSetMs <= 0) applyManualCountdown();
+    cdRemainingMs = cdSetMs;
+    cdElapsedMs = 0;
+    if (cdRemainingMs <= 0) return;
+  }
+  running = true;
+  startPerf = performance.now();
+  document.getElementById('startBtn').textContent = 'Running...';
+  document.getElementById('miniToggleBtn').textContent = '⏸';
+  tick();
+}
+
+function pauseTimer() {
+  if (!running) return;
+  const delta = performance.now() - startPerf;
+  if (mode === 'stopwatch') {
+    swElapsedMs += delta;
+  } else {
+    cdRemainingMs = Math.max(0, cdRemainingMs - delta);
+    cdElapsedMs += delta;
+  }
+  running = false;
+  if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+  document.getElementById('startBtn').textContent = 'Start';
+  document.getElementById('miniToggleBtn').textContent = '▶';
+  updateDisplays();
+}
+
+function resetTimer(autoSave = true) {
+  if (running) pauseTimer();
+  const msToSave = mode === 'stopwatch' ? Math.floor(swElapsedMs) : Math.floor(cdElapsedMs);
+  if (autoSave && msToSave > 0) {
+    appendLog(msToSave);
+  }
+  swElapsedMs = 0;
+  cdElapsedMs = 0;
+  cdRemainingMs = cdSetMs;
+  document.getElementById('startBtn').textContent = 'Start';
+  document.getElementById('miniToggleBtn').textContent = '▶';
+  updateDisplays();
+  renderSummaryAndHistory();
+  if (document.getElementById('bothModal').classList.contains('show')) renderBothModal();
+}
+
+function appendLog(msToSave) {
+  const now = new Date();
+  logs.unshift({
+    id: Date.now() + Math.floor(Math.random() * 1000),
+    date: todayKey(),
+    time: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    mode,
+    section: selectedSection,
+    ms: msToSave,
+    hasHours: mode === 'countdown' && hasHoursMode
+  });
+  saveLogs();
+}
+
+function playBeep() {
+  if (navigator.vibrate) {
+    try { navigator.vibrate([220, 100, 220, 100, 320]); } catch (e) {}
+  }
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AC();
+    [880, 1174.66, 880].forEach((f, i) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = f; g.gain.value = 0.14;
+      o.connect(g); g.connect(ctx.destination);
+      const t = ctx.currentTime + i * 0.2;
+      o.start(t); o.stop(t + 0.16);
+    });
+  } catch (e) {}
+}
+
+function tick() {
+  if (!running) return;
+  const now = performance.now();
+  const delta = now - startPerf;
+
+  if (mode === 'countdown') {
+    const curRem = cdRemainingMs - delta;
+    if (curRem <= 0) {
+      cdRemainingMs = 0;
+      cdElapsedMs = cdSetMs;
+      running = false;
+      document.getElementById('startBtn').textContent = 'Start';
+      document.getElementById('miniToggleBtn').textContent = '▶';
+      updateDisplays(0);
+      playBeep();
+      appendLog(Math.floor(cdSetMs));
+      cdRemainingMs = cdSetMs;
+      cdElapsedMs = 0;
+      renderSummaryAndHistory();
+      if (document.getElementById('bothModal').classList.contains('show')) renderBothModal();
+      alert(`${selectedSection} countdown complete & saved!`);
+      return;
+    }
+    updateDisplays(curRem);
+  } else {
+    updateDisplays(swElapsedMs + delta);
+  }
+  rafId = requestAnimationFrame(tick);
+}
+
+/* Both Modal Open/Close */
+function openBothModal() {
+  bothSelectMode = false;
+  bothSelectedIds.clear();
+  renderBothHistoryActions();
+  renderBothModal();
+  document.getElementById('bothModal').classList.add('show');
+}
+
+function closeBothModal() {
+  document.getElementById('bothModal').classList.remove('show');
+  renderSummaryAndHistory();
+}
+
+function toggleBothSelectMode() {
+  bothSelectMode = !bothSelectMode;
+  bothSelectedIds.clear();
+  renderBothHistoryActions();
+  renderBothModal();
+}
+
+function toggleBothItemSelect(id) {
+  if (!bothSelectMode) return;
+  if (bothSelectedIds.has(id)) bothSelectedIds.delete(id);
+  else bothSelectedIds.add(id);
+  renderBothHistoryActions();
+  renderBothModal();
+}
+
+function deleteBothSelectedLogs() {
+  if (!bothSelectedIds.size) return;
+  logs = logs.filter(x => !bothSelectedIds.has(x.id));
+  bothSelectedIds.clear();
+  bothSelectMode = false;
+  saveLogs();
+  renderBothHistoryActions();
+  renderBothModal();
+  renderSummaryAndHistory();
+}
+
+function renderBothHistoryActions() {
+  const el = document.getElementById('bothHistoryActions');
+  if (!bothSelectMode) {
+    el.innerHTML = `<button class="icon-del-btn" onclick="toggleBothSelectMode()" title="Select to Delete">✕</button>`;
+  } else {
+    el.innerHTML = `
+      <button class="del-selected-btn" onclick="deleteBothSelectedLogs()">Delete (${bothSelectedIds.size})</button>
+      <button class="cancel-sel-btn" onclick="toggleBothSelectMode()">Cancel</button>
+    `;
+  }
+}
+
+function renderBothModal() {
+  const totals = { All: 0, Reasoning: 0, Maths: 0, English: 0, GA: 0, Mocks: 0 };
+  let anyHours = false;
+  logs.forEach(x => {
+    totals.All += x.ms || 0;
+    if (x.section && totals[x.section] !== undefined && x.section !== 'All') {
+      totals[x.section] += x.ms || 0;
+    }
+    if (x.hasHours || (x.ms || 0) >= 3600000) anyHours = true;
+  });
+
+  document.getElementById('bothSummaryGrid').innerHTML = SECTIONS.map(sec => `
+    <div class="stat-tile">
+      <div class="stat-k">${sec}</div>
+      <div class="stat-v">${fmtClock(totals[sec] || 0, anyHours || (totals[sec] || 0) >= 3600000)}</div>
+    </div>
+  `).join('');
+
+  const list = document.getElementById('bothHistoryList');
+  if (!logs.length) {
+    list.innerHTML = `<div class="empty">Abhi koi time save nahi hua hai.</div>`;
+    return;
+  }
+  list.innerHTML = logs.map(x => {
+    const checked = bothSelectedIds.has(x.id);
+    return `
+      <div class="log-item ${bothSelectMode ? 'selectable' : ''} ${checked ? 'selected' : ''}" onclick="toggleBothItemSelect(${x.id})">
+        ${bothSelectMode ? `<input type="checkbox" class="log-check" ${checked ? 'checked' : ''} onclick="event.stopPropagation(); toggleBothItemSelect(${x.id});">` : ''}
+        <div style="flex:1;">
+          <div class="log-sub">${x.section} <span class="log-meta">(${x.mode})</span></div>
+          <div class="log-meta">${x.date} • ${x.time}</div>
+        </div>
+        <div class="log-dur">${fmtClock(x.ms, !!(x.hasHours || (x.ms || 0) >= 3600000))}</div>
+      </div>`;
+  }).join('');
+}
+
+/* Mode-specific History Selection Delete */
+function toggleSelectMode() {
+  selectMode = !selectMode;
+  selectedIds.clear();
+  renderHistoryActions();
+  renderSummaryAndHistory();
+}
+
+function toggleItemSelect(id) {
+  if (!selectMode) return;
+  if (selectedIds.has(id)) selectedIds.delete(id);
+  else selectedIds.add(id);
+  renderHistoryActions();
+  renderSummaryAndHistory();
+}
+
+function deleteSelectedLogs() {
+  if (!selectedIds.size) return;
+  logs = logs.filter(x => !selectedIds.has(x.id));
+  selectedIds.clear();
+  selectMode = false;
+  saveLogs();
+  renderHistoryActions();
+  renderSummaryAndHistory();
+}
+
+function renderHistoryActions() {
+  const el = document.getElementById('historyActions');
+  if (!selectMode) {
+    el.innerHTML = `<button class="icon-del-btn" onclick="toggleSelectMode()" title="Select to Delete">✕</button>`;
+  } else {
+    el.innerHTML = `
+      <button class="del-selected-btn" onclick="deleteSelectedLogs()">Delete (${selectedIds.size})</button>
+      <button class="cancel-sel-btn" onclick="toggleSelectMode()">Cancel</button>
+    `;
+  }
+}
+
+function updateDisplays(overrideMs) {
+  const val = (overrideMs !== undefined)
+    ? overrideMs
+    : (mode === 'stopwatch' ? swElapsedMs : cdRemainingMs);
+  const showHrs = mode === 'countdown' && hasHoursMode;
+  const formatted = fmtClock(val, showHrs);
+
+  const disp = document.getElementById('clockDisplay');
+  disp.textContent = formatted;
+  disp.classList.toggle('running', running);
+  document.getElementById('clockSub').textContent = `${mode === 'stopwatch' ? 'Stopwatch' : 'Countdown'} • ${selectedSection}`;
+  document.getElementById('clockHint').textContent = showHrs
+    ? 'Hours : Minutes : Seconds : Milliseconds'
+    : 'Minutes : Seconds : Milliseconds';
+
+  document.getElementById('miniTag').textContent = selectedSection;
+  document.getElementById('miniTime').textContent = formatted;
+  drawPipFrame(formatted);
+}
+
+function renderSummaryAndHistory() {
+  const filteredLogs = logs.filter(x => x.mode === mode);
+
+  const totals = { All: 0, Reasoning: 0, Maths: 0, English: 0, GA: 0, Mocks: 0 };
+  let anyHours = false;
+  filteredLogs.forEach(x => {
+    totals.All += x.ms || 0;
+    if (x.section && totals[x.section] !== undefined && x.section !== 'All') {
+      totals[x.section] += x.ms || 0;
+    }
+    if (x.hasHours || (x.ms || 0) >= 3600000) anyHours = true;
+  });
+
+  document.getElementById('summaryTitle').textContent =
+    mode === 'stopwatch' ? 'Saved Time — Stopwatch Sections' : 'Saved Time — Countdown Sections';
+
+  const grid = document.getElementById('summaryGrid');
+  grid.innerHTML = SECTIONS.map(sec => `
+    <div class="stat-tile">
+      <div class="stat-k">${sec}</div>
+      <div class="stat-v">${fmtClock(totals[sec] || 0, anyHours || (totals[sec] || 0) >= 3600000)}</div>
+    </div>
+  `).join('');
+
+  document.getElementById('historyTitle').textContent =
+    mode === 'stopwatch' ? 'Stopwatch Session History' : 'Countdown Session History';
+
+  const list = document.getElementById('historyList');
+  if (!filteredLogs.length) {
+    list.innerHTML = `<div class="empty">Abhi koi ${mode} time save nahi hua hai.</div>`;
+    return;
+  }
+  list.innerHTML = filteredLogs.map(x => {
+    const checked = selectedIds.has(x.id);
+    return `
+      <div class="log-item ${selectMode ? 'selectable' : ''} ${checked ? 'selected' : ''}" onclick="toggleItemSelect(${x.id})">
+        ${selectMode ? `<input type="checkbox" class="log-check" ${checked ? 'checked' : ''} onclick="event.stopPropagation(); toggleItemSelect(${x.id});">` : ''}
+        <div style="flex:1;">
+          <div class="log-sub">${x.section} <span class="log-meta">(${x.mode})</span></div>
+          <div class="log-meta">${x.date} • ${x.time}</div>
+        </div>
+        <div class="log-dur">${fmtClock(x.ms, !!(x.hasHours || (x.ms || 0) >= 3600000))}</div>
+      </div>`;
+  }).join('');
+}
+
+/* Picture-in-Picture Canvas Drawing + Floating Mini Pill */
+const pipCanvas = document.getElementById('pipCanvas');
+const pipCtx = pipCanvas.getContext('2d');
+const pipVideo = document.getElementById('pipVideo');
+
+function drawPipFrame(timeStr) {
+  pipCtx.fillStyle = '#080c12';
+  pipCtx.fillRect(0, 0, pipCanvas.width, pipCanvas.height);
+  pipCtx.strokeStyle = '#58a6ff';
+  pipCtx.lineWidth = 4;
+  pipCtx.strokeRect(2, 2, pipCanvas.width - 4, pipCanvas.height - 4);
+  pipCtx.fillStyle = '#2dd4bf';
+  pipCtx.font = 'bold 20px sans-serif';
+  pipCtx.textAlign = 'center';
+  pipCtx.fillText(`${selectedSection} • ${mode.toUpperCase()}`, 170, 36);
+  pipCtx.fillStyle = running ? '#34d399' : '#eef4fb';
+  pipCtx.font = 'bold 40px monospace';
+  pipCtx.fillText(timeStr, 170, 88);
+}
+
+async function activateFloatingMini() {
+  document.getElementById('miniOverlay').classList.add('show');
+  updateDisplays();
+  try {
+    if (!pipVideo.srcObject && pipCanvas.captureStream) {
+      pipVideo.srcObject = pipCanvas.captureStream(15);
+      await pipVideo.play();
+    }
+    if (document.pictureInPictureEnabled && pipVideo.requestPictureInPicture) {
+      await pipVideo.requestPictureInPicture();
+    }
+  } catch (e) {}
+}
+
+function closeMiniOverlay() {
+  document.getElementById('miniOverlay').classList.remove('show');
+  if (document.pictureInPictureElement) {
+    document.exitPictureInPicture().catch(() => {});
+  }
+}
+
+/* Draggable Mini Overlay */
+(function initDrag() {
+  const el = document.getElementById('miniOverlay');
+  let dragging = false, offX = 0, offY = 0;
+  el.addEventListener('pointerdown', e => {
+    if (e.target.tagName === 'BUTTON') return;
+    dragging = true;
+    const r = el.getBoundingClientRect();
+    offX = e.clientX - r.left;
+    offY = e.clientY - r.top;
+    el.setPointerCapture(e.pointerId);
+  });
+  el.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    el.style.left = Math.max(4, Math.min(window.innerWidth - el.offsetWidth - 4, e.clientX - offX)) + 'px';
+    el.style.top = Math.max(4, Math.min(window.innerHeight - el.offsetHeight - 4, e.clientY - offY)) + 'px';
+    el.style.right = 'auto';
+  });
+  el.addEventListener('pointerup', () => { dragging = false; });
+})();
+
+renderChips();
+renderHistoryActions();
+updateDisplays();
+renderSummaryAndHistory();
+</script>
+</body>
+</html>
