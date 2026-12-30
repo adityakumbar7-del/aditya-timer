@@ -14,11 +14,10 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: android-actions/setup-android@v3
-        with:
-          cmdline-tools-version: "11.0"
       - name: Accept SDK licenses & setup Gradle
         run: |
-          yes | sdkmanager --licenses || true
+          SDK_DIR="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          yes | sdkmanager --sdk_root="$SDK_DIR" --licenses || true
           gradle --version || true
       - name: Build Debug APK
         run: |
@@ -31,3 +30,4 @@ jobs:
         with:
           name: aditya-timer-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+
