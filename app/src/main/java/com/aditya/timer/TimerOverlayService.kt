@@ -11,14 +11,15 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
-import android.widget.Button
 import android.widget.TextView
 import androidx.core.app.NotificationCompat
+import java.util.Locale
 
 class TimerOverlayService : Service() {
 
@@ -28,16 +29,21 @@ class TimerOverlayService : Service() {
 
     private val handler = Handler(Looper.getMainLooper())
     private var running = false
-    private var elapsedSec = 0L
+    private var elapsedMs = 0L
+    private var lastTickRealtime = 0L
     private var section = "Reasoning"
+    private var mode = "stopwatch"
 
     private val tickRunnable = object : Runnable {
         override fun run() {
             if (running) {
-                elapsedSec++
+                val now = SystemClock.elapsedRealtime()
+                val delta = (now - lastTickRealtime).coerceAtLeast(0L)
+                lastTickRealtime = now
+                elapsedMs += delta
                 updateTimerText()
             }
-            handler.postDelayed(this, 1000L)
+            handler.postDelayed(this, 40L)
         }
     }
 
@@ -68,26 +74,55 @@ class TimerOverlayService : Service() {
         }
 
         val tvSection = overlayView.findViewById<TextView>(R.id.tvSection)
-        val btnToggle = overlayView.findViewById<Button>(R.id.btnToggle)
-        val btnSaveReset = overlayView.findViewById<Button>(R.id.btnSaveReset)
-        val btnClose = overlayView.findViewById<Button>(R.id.btnClose)
+        val btnToggle = overlayView.findViewById<View>(R.id.btnToggle)
+        val btnReset = overlayView.findViewById<View>(
+            resources.getIdentifier("btnSaveReset", "id", packageName).let {
+                if (it != 0) it else R.id.btnReset
+            }
+        )
+        val btnClose = overlayView.findViewById<View>(R.id.btnClose)
 
-        tvSection.text = section
+        tvSection?.text = section
+        updateTimerText()
 
-        btnToggle.setOnClickListener {
-            running = !running
-            btnToggle.text = if (running) "⏸" else "▶"
+        btnToggle?.setOnClickListener {
+            if (!running) {
+                running = true
+                lastTickRealtime = SystemClock.elapsedRealtime()
+                if (btnToggle is TextView) btnToggle.text = "⏸"
+            } else {
+                val now = SystemClock.elapsedRealtime()
+                elapsedMs += (now - lastTickRealtime).coerceAtLeast(0L)
+                running = false
+                if (btnToggle is TextView) btnToggle.text = "▶"
+                updateTimerText()
+            }
         }
 
-        btnSaveReset.setOnClickListener {
-            running = false
-            btnToggle.text = "▶"
-            saveLog(section, elapsedSec)
-            elapsedSec = 0L
+        btnReset?.setOnClickListener {
+            if (running) {
+                val now = SystemClock.elapsedRealtime()
+                elapsedMs += (now - lastTickRealtime).coerceAtLeast(0L)
+                running = false
+            }
+            if (btnToggle is TextView) btnToggle.text = "▶"
+
+            val msToSave = elapsedMs
+            if (msToSave > 0L) {
+                saveLog(section, mode, msToSave)
+                sendBroadcast(Intent(MainActivity.ACTION_OVERLAY_SAVED).apply {
+                    setPackage(packageName)
+                    putExtra("section", section)
+                    putExtra("mode", mode)
+                    putExtra("ms", msToSave)
+                })
+            }
+
+            elapsedMs = 0L
             updateTimerText()
         }
 
-        btnClose.setOnClickListener {
+        btnClose?.setOnClickListener {
             stopSelf()
         }
 
@@ -98,8 +133,15 @@ class TimerOverlayService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         intent?.getStringExtra("section")?.let {
-            section = it
-            overlayView.findViewById<TextView>(R.id.tvSection)?.text = section
+            if (it.isNotBlank()) {
+                section = it
+                overlayView.findViewById<TextView>(R.id.tvSection)?.text = section
+            }
+        }
+        intent?.getStringExtra("mode")?.let {
+            if (it.isNotBlank()) {
+                mode = it
+            }
         }
         return START_STICKY
     }
@@ -120,8 +162,8 @@ class TimerOverlayService : Service() {
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    params.x = initialX - (event.rawX - initialTouchX).toInt()
-                    params.y = initialY + (event.rawY - initialTouchY).toInt()
+                    params.x = (initialX - (event.rawX - initialTouchX).toInt()).coerceAtLeast(0)
+                    params.y = (initialY + (event.rawY - initialTouchY).toInt()).coerceAtLeast(0)
                     windowManager.updateViewLayout(view, params)
                     true
                 }
@@ -130,19 +172,30 @@ class TimerOverlayService : Service() {
         }
     }
 
-    private fun updateTimerText() {
-        val h = elapsedSec / 3600
-        val m = (elapsedSec % 3600) / 60
-        val s = elapsedSec % 60
-        overlayView.findViewById<TextView>(R.id.tvTimer)?.text =
-            String.format("%02d:%02d:%02d", h, m, s)
+    private fun formatMmSsCs(ms: Long): String {
+        val safe = ms.coerceAtLeast(0L)
+        val totalSec = safe / 1000L
+        val mins = totalSec / 60L
+        val secs = totalSec % 60L
+        val cs = (safe % 1000L) / 10L
+        return String.format(Locale.getDefault(), "%02d:%02d:%02d", mins, secs, cs)
     }
 
-    private fun saveLog(secName: String, seconds: Long) {
-        if (seconds <= 0L) return
+    private fun updateTimerText() {
+        val formatted = formatMmSsCs(elapsedMs)
+        val tv = overlayView.findViewById<TextView>(
+            resources.getIdentifier("tvTimer", "id", packageName).let {
+                if (it != 0) it else R.id.tvTime
+            }
+        )
+        tv?.text = formatted
+    }
+
+    private fun saveLog(secName: String, logMode: String, ms: Long) {
+        if (ms <= 0L) return
         val prefs = getSharedPreferences("timer_logs", Context.MODE_PRIVATE)
         val old = prefs.getString("history", "") ?: ""
-        val entry = "$secName: ${seconds}s"
+        val entry = "$secName ($logMode): ${formatMmSsCs(ms)}"
         val updated = if (old.isEmpty()) entry else "$entry\n$old"
         prefs.edit().putString("history", updated).apply()
     }
