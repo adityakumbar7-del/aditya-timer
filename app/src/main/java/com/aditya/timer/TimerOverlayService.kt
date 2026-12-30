@@ -53,6 +53,24 @@ class TimerOverlayService : Service() {
 
         windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
         overlayView = LayoutInflater.from(this).inflate(R.layout.overlay_timer, null)
+overlayView.background = android.graphics.drawable.GradientDrawable().apply {
+    shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+    cornerRadius = 48f
+    setColor(android.graphics.Color.parseColor("#0B101B"))
+    setStroke(3, android.graphics.Color.parseColor("#58A6FF"))
+}
+
+fun stylePillBtn(v: View?, bgHex: String) {
+    v?.background = android.graphics.drawable.GradientDrawable().apply {
+        shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+        cornerRadius = 24f
+        setColor(android.graphics.Color.parseColor(bgHex))
+    }
+}
+
+stylePillBtn(btnToggle, "#162A3A")
+stylePillBtn(btnReset, "#2E2712")
+stylePillBtn(btnClose, "#34181E")
 
         val layoutFlag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
